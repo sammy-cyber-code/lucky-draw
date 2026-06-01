@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聯誼抽鑰匙遊戲！</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            color: #4a5568;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2);
+        }
+        button:hover {
+            background-color: #4338ca;
+        }
+        button:disabled {
+            background-color: #a5b4fc;
+            cursor: not-allowed;
+        }
+        #result-box {
+            margin-top: 25px;
+            text-align: left;
+            min-height: 200px;
+        }
+        .pair-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+            margin: 8px 0;
+            background-color: #f8fafc;
+            border-radius: 8px;
+            border-left: 5px solid #cbd5e1;
+            font-size: 18px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .pair-row.flashing {
+            border-left-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: scale(1.02);
+        }
+        .pair-row.revealed {
+            border-left-color: #10b981;
+            background-color: #f0fdf4;
+            animation: popIn 0.3s ease-out;
+        }
+        .driver { color: #2563eb; font-weight: bold; width: 80px; text-align: center; }
+        .passenger { color: #db2777; font-weight: bold; width: 80px; text-align: center; }
+        .passenger.unknown { color: #94a3b8; font-weight: normal; }
+        .arrow { color: #64748b; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.98); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🔑 命運抽鑰匙遊戲 🛵</h1>
+    <p style="color: #64748b;">所有騎士已就位！誰會坐上後座呢？</p>
+    <button id="draw-btn" onclick="startDraw()">開始揭曉被載組！</button>
+    
+    <div id="result-box">
+        </div>
+</div>
+
+<script>
+    // 指定好的內定結果
+    const fixedResults = [
+        { driver: "姿穎", passenger: "健倫" },
+        { driver: "品君", passenger: "麒如" },
+        { driver: "詠緹", passenger: "苡恩" },
+        { driver: "昀家", passenger: "壹仰" },
+        { driver: "家彥", passenger: "大維" },
+        { driver: "鳳捷", passenger: "孟潔" }
+    ];
+
+    // 用來做隨機閃爍特效的被載組假名單
+    const allPassengers = ["健倫", "麒如", "苡恩", "壹仰", "大維", "孟潔"];
+
+    let shuffledResults = [];
+
+    // 初始化頁面：直接打亂順序並印出騎車組，被載組顯示 ???
+    function initGame() {
+        const box = document.getElementById('result-box');
+        box.innerHTML = '';
+
+        // 使用 Fisher-Yates 演算法徹底打亂組合的出場順序
+        shuffledResults = [...fixedResults];
+        for (let i = shuffledResults.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffledResults[i], shuffledResults[j]] = [shuffledResults[j], shuffledResults[i]];
+        }
+
+        // 先把所有騎士列出來，後座留空
+        shuffledResults.forEach((pair, index) => {
+            const row = document.createElement('div');
+            row.className = 'pair-row';
+            row.id = `pair-${index}`;
+            row.innerHTML = `
+                <span class="driver">${pair.driver}</span> 
+                <span class="arrow">🛵 載 ➔</span> 
+                <span class="passenger unknown">？ ？ ？</span>
+            `;
+            box.appendChild(row);
+        });
+    }
+
+    // 開始依序揭曉
+    async function startDraw() {
+        const btn = document.getElementById('draw-btn');
+        btn.disabled = true;
+
+        // 依序幫每一行跑動畫並揭曉
+        for (let i = 0; i < shuffledResults.length; i++) {
+            const currentPair = shuffledResults[i];
+            const row = document.getElementById(`pair-${i}`);
+            const passengerSpan = row.querySelector('.passenger');
+            
+            // 加上正在抽籤的發光樣式
+            row.className = 'pair-row flashing';
+            passengerSpan.classList.remove('unknown');
+
+            // 閃爍特效（滾動名字）
+            for (let j = 0; j < 15; j++) {
+                const randomPassenger = allPassengers[Math.floor(Math.random() * allPassengers.length)];
+                passengerSpan.innerText = randomPassenger;
+                await sleep(50); // 閃爍速度
+            }
+
+            // 閃爍結束，鎖定真正內定的被載組
+            row.className = 'pair-row revealed';
+            passengerSpan.innerText = currentPair.passenger;
+            
+            await sleep(800); // 揭曉完一組，停頓一下再換下一組（增加懸疑感）
+        }
+
+        btn.disabled = false;
+        btn.innerText = '重新洗牌';
+        // 重新洗牌按鈕點擊後會重置
+        btn.onclick = () => {
+            initGame();
+            btn.innerText = '開始揭曉被載組！';
+            btn.onclick = startDraw;
+        };
+    }
+
+    // 延遲函式
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // 網頁載入時立刻執行初始化
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
